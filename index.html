@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finans & Muhasebe Ön Değerlendirme</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e3e6eb;
+    --accent:#1f5eff; --accent-soft:#e8efff; --ok:#16803c; --warn:#b45309; --bad:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:720px;margin:0 auto;padding:32px 20px 60px}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  header h1{font-size:18px;margin:0}
+  .save{font-size:13px;color:var(--muted);transition:color .2s}
+  .save.on{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px}
+  h2{margin:0 0 8px;font-size:22px}
+  p.sub{color:var(--muted);margin:0 0 20px}
+  label.f{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+  input[type=text],input[type=email],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+  textarea{min-height:120px;resize:vertical}
+  .btn{display:inline-block;border:0;background:var(--accent);color:#fff;padding:11px 20px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--accent);padding:11px 4px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pick button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:24px 18px;text-align:left;cursor:pointer;font:inherit}
+  .pick button:hover{border-color:var(--accent)}
+  .pick button b{display:block;font-size:18px;margin-bottom:4px}
+  .pick button span{color:var(--muted);font-size:14px}
+  .progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}
+  .progress i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:18px}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .lead{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  .q{font-size:18px;font-weight:600;margin:6px 0 18px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:13px 14px;text-align:left;font:inherit;cursor:pointer}
+  .opt:hover{border-color:#9db5ff}
+  .opt .k{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .opt.sel .k{background:var(--accent);border-color:var(--accent);color:#fff}
+  .opt.idk{color:var(--muted);font-style:italic}
+  .admin-link{display:block;text-align:center;margin-top:28px;font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  .lvl{font-weight:700}
+  .lvl.l1{color:var(--bad)} .lvl.l2{color:var(--warn)} .lvl.l3{color:var(--ok)}
+  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .detail{background:var(--bg);border-radius:10px;padding:16px;margin-top:10px;font-size:14px}
+  .detail h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  .ans{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .ans .r{font-weight:700} .ans .r.d{color:var(--ok)} .ans .r.y{color:var(--bad)} .ans .r.b{color:var(--muted)}
+  .hidden{display:none}
+  @media (max-width:560px){.pick{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Finans & Muhasebe Ön Değerlendirme</h1>
+    <span id="save" class="save"></span>
+  </header>
+  <div id="app"></div>
+  <a href="#" class="admin-link" id="adminLink">Yönetici görünümü</a>
+</div>
+
+<script src="soru-bankasi.js"></script>
+<script>
+const DUZEY_AD = {1:"Yeni başlayan",2:"Gelişmekte",3:"Deneyimli"};
+
+/* ================= KAYIT (localStorage) ================= */
+const KEY = "fmTest.adaylar", CUR = "fmTest.aktif";
+const db = { all(){ return JSON.parse(localStorage.getItem(KEY)||"{}"); },
+             save(a){ const all=db.all(); a.guncelleme=new Date().toISOString(); all[a.id]=a; localStorage.setItem(KEY,JSON.stringify(all)); flash(); } };
+let aday = null, saveTimer;
+function flash(){ const s=document.getElementById("save"); s.textContent="✓ Kaydedildi "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); s.classList.add("on"); clearTimeout(saveTimer); saveTimer=setTimeout(()=>s.classList.remove("on"),1200); }
+
+function yukle(){
+  // ?yeni ile açılırsa: önceki kişinin kayıtları silinmez, sadece yeni bir değerlendirme başlar
+  if(new URLSearchParams(location.search).has("yeni")){ localStorage.removeItem(CUR); history.replaceState(null,"",location.pathname); }
+  const id=localStorage.getItem(CUR); if(id) aday=db.all()[id]||null; render(); }
+
+/* ================= EKRANLAR ================= */
+const app = document.getElementById("app");
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = s => document.querySelector(s);
+
+function render(){
+  if(!aday || !aday.alan) return ekranGiris();
+  if(aday.adim < SORULAR[aday.alan].length) return ekranSoru();
+  if(!aday.bitti) return ekranHedef();
+  return ekranBitti();
+}
+
+function ekranGiris(){
+  let alan = null;
+  const dyler = ["Deneyim yok / yeni mezun","0–2 yıl","2–5 yıl","5–10 yıl","10 yıldan fazla"];
+  app.innerHTML = `<div class="card">
+    <h2>Hoş geldiniz</h2>
+    <p class="sub">Bu bir sınav değil. Şirket içinde günlük işlerde karşılaşacağınız konularda nerede olduğunuzu görmek ve size uygun bir eğitim planı hazırlamak istiyoruz. Bilmediğiniz yerde "Emin değilim" demeniz tamamen normal, hatta bize en çok yardımcı olan cevap budur.<br><br>Cevaplarınız otomatik kaydedilir; sayfayı kapatsanız bile kaldığınız yerden devam edebilirsiniz.</p>
+    <label class="f">Hangi alanda çalışıyorsunuz / çalışacaksınız?</label>
+    <div class="pick">
+      <button data-a="finans"><b>Finans</b><span>Ödemeler, tahsilat, çek/senet, banka ilişkileri, nakit planı, döviz</span></button>
+      <button data-a="muhasebe"><b>Muhasebe</b><span>Fatura, masraf, cari hesap, banka mutabakatı, KDV ve beyannameler</span></button>
+    </div>
+    <label class="f">Bu alandaki iş deneyiminiz</label>
+    <select id="dy"><option value="">Seçiniz</option>${dyler.map(d=>`<option ${aday&&aday.deneyim===d?"selected":""}>${d}</option>`).join("")}</select>
+    <div class="row"><span></span><button class="btn" id="go" disabled>Başla</button></div></div>`;
+  const dy=$("#dy"), go=$("#go");
+  const chk=()=> go.disabled = !(alan && dy.value);
+  app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
+    alan=b.dataset.a;
+    app.querySelectorAll("[data-a]").forEach(x=>x.style.borderColor = x===b ? "var(--accent)" : "");
+    app.querySelectorAll("[data-a]").forEach(x=>x.style.background = x===b ? "var(--accent-soft)" : "");
+    chk();
+  });
+  dy.onchange=chk;
+  go.onclick=()=>{
+    if(!aday) aday = {id:"a"+Date.now().toString(36), cevaplar:{}, hedef:"", guclu:"", programlar:"", bitti:false, baslangic:new Date().toISOString()};
+    aday.deneyim=dy.value; aday.alan=alan; aday.adim=0;
+    localStorage.setItem(CUR, aday.id); db.save(aday); render();
+  };
+}
+
+function ekranSoru(){
+  const sorular = SORULAR[aday.alan], i = aday.adim, s = sorular[i];
+  const secili = aday.cevaplar[s.id], deneyim = s.tip==="deneyim";
+  const siklar = deneyim ? DENEYIM_SIKLARI : s.siklar;
+  const harf = deneyim ? "123" : "ABCDE";
+  app.innerHTML = `<div class="card">
+    <div class="progress"><i style="width:${(i/sorular.length)*100}%"></i></div>
+    <div class="meta"><span>${i+1} / ${sorular.length} · ${ALAN_AD[aday.alan]}</span><span class="tag">${esc(s.konu)}</span></div>
+    <div class="lead">${deneyim ? "Bu işi daha önce yaptınız mı?" : "Bu durumda ne yaparsınız?"}</div>
+    <div class="q">${esc(s.soru)}</div>
+    <div class="opts">
+      ${siklar.map((t,k)=>`<button class="opt ${secili===k?"sel":""}" data-k="${k}"><span class="k">${harf[k]}</span><span>${esc(t)}</span></button>`).join("")}
+      ${deneyim ? "" : `<button class="opt idk ${secili===-1?"sel":""}" data-k="-1"><span class="k">?</span><span>Emin değilim</span></button>`}
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="geri">← ${i===0?"Başa dön":"Önceki soru"}</button>
+      ${secili!==undefined?`<button class="btn" id="ileri">Sonraki →</button>`:"<span></span>"}
+    </div></div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    aday.cevaplar[s.id] = Number(b.dataset.k);
+    db.save(aday);                                   // tıklar tıklamaz kaydet
+    app.querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel", x===b));
+    setTimeout(()=>{ aday.adim = i+1; db.save(aday); render(); }, 350);   // otomatik sonraki soru
+  });
+  $("#geri").onclick=()=>{
+    if(i===0){ if(Object.keys(aday.cevaplar).length && !confirm("Alanı değiştirirseniz verdiğiniz cevaplar silinir. Devam edilsin mi?")) return;
+      aday.alan=null; aday.cevaplar={}; }
+    else aday.adim=i-1;
+    db.save(aday); render();
+  };
+  const ileri=$("#ileri"); if(ileri) ileri.onclick=()=>{ aday.adim=i+1; db.save(aday); render(); };
+}
+
+function ekranHedef(){
+  app.innerHTML = `<div class="card">
+    <div class="progress"><i style="width:100%"></i></div>
+    <h2>Son adım: Biraz da sizden dinleyelim</h2>
+    <label class="f">Şu ana kadar yapmış olduğunuz iş ve işlemler nelerdir?</label>
+    <textarea id="gl" placeholder="Örn: Gelen faturaları sisteme işledim, haftalık ödeme listesi hazırladım, müşteri cari mutabakatı yaptım...">${esc(aday.guclu)}</textarea>
+    <label class="f">İşte öğrenmek veya daha iyi yapmak istediğiniz şeyler nelerdir?</label>
+    <textarea id="hd" placeholder="Örn: Çek takibini düzgün yapmak, e-fatura iade süreçleri, nakit akış tablosu hazırlamak...">${esc(aday.hedef)}</textarea>
+    <label class="f">Excel bilginizi nasıl tanımlarsınız?</label>
+    <div class="opts" id="ex">
+      ${EXCEL_SEVIYE.map((t,k)=>`<button class="opt ${aday.excel===k?"sel":""}" data-k="${k}"><span class="k">${k+1}</span><span>${esc(t)}</span></button>`).join("")}
+    </div>
+    <label class="f">Kullandığınız programlar</label>
+    <input id="pr" type="text" placeholder="Örn: Logo, Mikro, Netsis, SAP, internet bankacılığı..." value="${esc(aday.programlar)}">
+    <div class="row"><button class="btn ghost" id="geri">← Önceki soru</button><button class="btn" id="bit">Kaydet</button></div></div>`;
+  const oku=()=>{ aday.hedef=$("#hd").value; aday.guclu=$("#gl").value; aday.programlar=$("#pr").value; };
+  app.querySelectorAll("#ex .opt").forEach(b=>b.onclick=()=>{ aday.excel=Number(b.dataset.k); app.querySelectorAll("#ex .opt").forEach(x=>x.classList.toggle("sel",x===b)); });
+  $("#geri").onclick=()=>{ oku(); aday.adim=SORULAR[aday.alan].length-1; db.save(aday); render(); };
+  $("#bit").onclick=()=>{ oku(); aday.bitti=true; aday.bitis=new Date().toISOString(); aday.sonuc=hesapla(aday); db.save(aday); render(); };
+}
+
+/* ================= SONUCU E-POSTA İLE GÖNDER ================= */
+const GONDER_ADRES = "https://formsubmit.co/ajax/cemilyavuz@outlook.com";
+function eposta(a){
+  const r=hesapla(a), sorular=SORULAR[a.alan], satir=l=>l.join("\n");
+  return {
+    _subject: `Ön değerlendirme: ${ALAN_AD[a.alan]} · ${r.duzeyAd} · %${r.yuzde}`,
+    _template: "table", _captcha: "false",
+    "Alan": ALAN_AD[a.alan],
+    "Deneyim": a.deneyim,
+    "Pratik bilgi": `%${r.yuzde} (${r.puan}/${r.max} puan)`,
+    "Seviye": r.duzeyAd,
+    "Konulara göre": Object.entries(r.konu).map(([k,v])=>`${k} ${v.dogru}/${v.toplam}`).join(" · "),
+    "Geliştirilmesi gereken": r.zayif.join(", ") || "—",
+    "Şu ana kadar yaptığı iş ve işlemler": a.guclu || "—",
+    "Öğrenmek istedikleri": a.hedef || "—",
+    "Excel": a.excel!=null ? EXCEL_SEVIYE[a.excel] : "—",
+    "Programlar": a.programlar || "—",
+    "Daha önce yaptığı işler": satir(sorular.filter(s=>s.tip==="deneyim").map(s=>{ const c=a.cevaplar[s.id];
+      return `[${c===undefined?"Cevapsız":DENEYIM_SIKLARI[c]}] ${s.soru}`; })),
+    "Senaryo cevapları": (sorular.filter(s=>s.tip!=="deneyim").map(s=>{ const c=a.cevaplar[s.id];
+      const durum = c===undefined?"Cevapsız":c===-1?"Emin değil":c===s.dogru?"Doğru":"Yanlış";
+      return `[${durum}] ${s.soru}` + (durum==="Yanlış" ? `\n    Verdiği cevap: ${s.siklar[c]}\n    Doğrusu: ${s.siklar[s.dogru]}` : ""); }).join("\n\n")),
+    "Başlangıç / bitiş": `${new Date(a.baslangic).toLocaleString("tr-TR")} / ${new Date(a.bitis).toLocaleString("tr-TR")}`
+  };
+}
+async function gonder(){
+  const r = await fetch(GONDER_ADRES, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(eposta(aday))});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok || String(j.success)!=="true") throw new Error(j.message||("HTTP "+r.status));
+  aday.gonderildi=new Date().toISOString(); db.save(aday);
+}
+
+function ekranBitti(){
+  if(!aday.gonderildi){
+    app.innerHTML = `<div class="card"><h2>Gönderiliyor…</h2><p class="sub">Cevaplarınız iletiliyor, lütfen sayfayı kapatmayın.</p></div>`;
+    gonder().then(render).catch(()=>{
+      app.innerHTML = `<div class="card">
+        <h2>Gönderilemedi</h2>
+        <p class="sub">Cevaplarınız bu cihazda kayıtlı, kaybolmadı. Ancak bize ulaştırılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</p>
+        <div class="row"><button class="btn ghost" id="geri">← Son adıma dön</button><button class="btn" id="tekrar">Tekrar dene</button></div></div>`;
+      $("#tekrar").onclick=render;
+      $("#geri").onclick=()=>{ aday.bitti=false; db.save(aday); render(); };
+    });
+    return;
+  }
+  app.innerHTML = `<div class="card">
+    <h2>Teşekkürler!</h2>
+    <p class="sub">Cevaplarınız bize ulaştı. Bunlara ve öğrenmek istediklerinize göre size özel bir eğitim planı hazırlanacak.</p></div>`;
+}
+
+/* ================= DEĞERLENDİRME ================= */
+function hesapla(a){
+  const sorular = SORULAR[a.alan];
+  let puan=0, max=0; const seviye={}, konu={}, deneyim={};
+  sorular.forEach(s=>{
+    const c=a.cevaplar[s.id];
+    if(s.tip==="deneyim"){ deneyim[s.soru] = c===undefined ? null : c; return; }
+    const d = c===s.dogru;
+    max+=s.seviye; if(d) puan+=s.seviye;
+    (seviye[s.seviye] ??= {dogru:0,toplam:0}); seviye[s.seviye].toplam++; if(d) seviye[s.seviye].dogru++;
+    (konu[s.konu] ??= {dogru:0,toplam:0});     konu[s.konu].toplam++;     if(d) konu[s.konu].dogru++;
+  });
+  const yuzde = Math.round(puan/max*100);
+  const oran = l => seviye[l] ? seviye[l].dogru/seviye[l].toplam : 0;
+  let duzey = 1;
+  if(yuzde>=40 && oran(1)>=0.5) duzey=2;
+  if(yuzde>=75 && oran(3)>=0.5) duzey=3;
+  const zayif = Object.entries(konu).filter(([,v])=>v.dogru/v.toplam<0.5).map(([k])=>k);
+  const hicYapmadigi = sorular.filter(s=>s.tip==="deneyim" && a.cevaplar[s.id]===0).map(s=>s.soru);
+  return {puan, max, yuzde, duzey, duzeyAd:DUZEY_AD[duzey], seviye, konu, zayif, deneyim, hicYapmadigi};
+}
+
+/* ================= YÖNETİCİ GÖRÜNÜMÜ ================= */
+function ekranYonetici(){
+  const list = Object.values(db.all()).sort((x,y)=>(y.guncelleme||"").localeCompare(x.guncelleme||""));
+  app.innerHTML = `<div class="card">
+    <h2>Kişiler</h2>
+    <p class="sub">Bu tarayıcıda kaydedilen tüm değerlendirmeler. Yarım kalanlar da anlık olarak görünür. Detay için satıra tıklayın.</p>
+    ${list.length? `<table><thead><tr><th>Başlangıç</th><th>Alan</th><th>Durum</th><th>Pratik bilgi</th><th>Seviye</th></tr></thead><tbody>
+      ${list.map(a=>{ const r=a.alan?hesapla(a):null; const cevapli=Object.keys(a.cevaplar||{}).length, top=a.alan?SORULAR[a.alan].length:0;
+        return `<tr data-id="${a.id}" style="cursor:pointer"><td><b>${new Date(a.baslangic).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"})}</b><br><small style="color:var(--muted)">${esc(a.deneyim)}</small></td>
+        <td>${a.alan?ALAN_AD[a.alan]:"—"}</td><td>${a.bitti?"Tamamlandı":`Devam ediyor (${cevapli}/${top})`}</td>
+        <td>${r?`<div class="bar"><i style="width:${r.yuzde}%"></i></div>%${r.yuzde}`:"—"}</td>
+        <td>${r&&a.bitti?`<span class="lvl l${r.duzey}">${r.duzeyAd}</span>`:"—"}</td></tr>
+        <tr class="hidden" id="d-${a.id}"><td colspan="5">${detay(a,r)}</td></tr>`; }).join("")}
+      </tbody></table>` : `<p>Henüz kayıt yok.</p>`}
+    <div class="row"><button class="btn ghost" id="don">← Geri dön</button>
+      <span><button class="btn ghost" id="csv">CSV indir</button> <button class="btn" id="json">JSON indir</button></span></div></div>`;
+  app.querySelectorAll("tr[data-id]").forEach(tr=>tr.onclick=()=>document.getElementById("d-"+tr.dataset.id).classList.toggle("hidden"));
+  $("#don").onclick=()=>{ $("#adminLink").classList.remove("hidden"); render(); };
+  $("#json").onclick=()=>indir("degerlendirmeler.json", JSON.stringify(list.map(a=>({...a, sonuc:a.alan?hesapla(a):null})),null,2), "application/json");
+  $("#csv").onclick=()=>{
+    const rows=[["Başlangıç","Deneyim","Alan","Durum","Pratik bilgi %","Seviye","Zayıf konular","Hiç yapmadığı işler","Yaptığı iş ve işlemler","Öğrenmek istedikleri","Excel","Programlar"]];
+    list.forEach(a=>{ const r=a.alan?hesapla(a):null;
+      rows.push([new Date(a.baslangic).toLocaleString("tr-TR"),a.deneyim,a.alan?ALAN_AD[a.alan]:"",a.bitti?"Tamamlandı":"Devam ediyor",r?r.yuzde:"",r&&a.bitti?r.duzeyAd:"",
+        r?r.zayif.join("; "):"", r?r.hicYapmadigi.join("; "):"", a.guclu,a.hedef,a.excel!=null?EXCEL_SEVIYE[a.excel]:"",a.programlar]); });
+    indir("degerlendirmeler.csv","﻿"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\n"),"text/csv");
+  };
+}
+function detay(a,r){
+  if(!r) return `<div class="detail">Henüz alan seçilmedi.</div>`;
+  const sorular=SORULAR[a.alan];
+  return `<div class="detail">
+    <h4>Konulara göre</h4>${Object.entries(r.konu).map(([k,v])=>`${esc(k)} ${v.dogru}/${v.toplam}`).join(" · ")}
+    ${r.zayif.length?`<br><b>Geliştirilmesi gereken:</b> ${r.zayif.map(esc).join(", ")}`:""}
+    <h4>Daha önce yaptığı işler</h4>${sorular.filter(s=>s.tip==="deneyim").map(s=>{ const c=a.cevaplar[s.id];
+      return `<div class="ans"><span class="r ${c===2?"d":c===0?"y":"b"}">${c===undefined?"Cevapsız":DENEYIM_SIKLARI[c]}</span> — ${esc(s.soru)}</div>`; }).join("")}
+    <h4>Kendi ifadesi</h4>
+    <b>Yaptığı iş ve işlemler:</b> ${esc(a.guclu)||"<i>—</i>"}<br>
+    <b>Öğrenmek istedikleri:</b> ${esc(a.hedef)||"<i>—</i>"}<br>
+    <b>Excel:</b> ${a.excel!=null?esc(EXCEL_SEVIYE[a.excel]):"<i>—</i>"}<br>
+    <b>Programlar:</b> ${esc(a.programlar)||"<i>—</i>"}
+    <h4>Senaryo cevapları</h4>${sorular.filter(s=>s.tip!=="deneyim").map(s=>{ const c=a.cevaplar[s.id];
+      const [cls,txt] = c===undefined?["b","Cevapsız"]:c===-1?["b","Emin değil"]:c===s.dogru?["d","Doğru"]:["y","Yanlış"];
+      return `<div class="ans"><span class="r ${cls}">${txt}</span> — ${esc(s.soru)}</div>`; }).join("")}</div>`;
+}
+function indir(ad,icerik,tip){ const u=URL.createObjectURL(new Blob([icerik],{type:tip})); const l=document.createElement("a"); l.href=u; l.download=ad; l.click(); URL.revokeObjectURL(u); }
+
+// Yönetici bağlantısı herkese açık sayfada gizli; görmek için adrese ?yonetici ekleyin
+if(!new URLSearchParams(location.search).has("yonetici")) $("#adminLink").classList.add("hidden");
+$("#adminLink").onclick=e=>{ e.preventDefault(); $("#adminLink").classList.add("hidden"); ekranYonetici(); };
+yukle();
+</script>
+</body>
+</html>
